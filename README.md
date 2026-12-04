@@ -2,7 +2,7 @@
 
 Turn a small CSV of permissioned business websites into a downloadable **website redesign issue and pitch sheet** and a standalone **HTML audit report**. The Node.js 20+ CLI and manual n8n workflow send one batch of up to 10 unique URLs to the Apify Website Redesign Lead Scorer. A suggested pitch is text for internal review. Neither tool discovers prospects, collects contact lists, or sends messages.
 
-The toolkit is free under the MIT license. Start with the offline sample below. On December 4, 2026 at 17:18 UTC the backing Actor was private and its Store page returned 404. The authenticated [two-site test](https://console.apify.com/view/runs/aSiQla7nqesAvUL91) stopped at billing validation without producing rows. Live mode is not currently verified for buyers; the CLI and n8n workflow do not need a different Actor slug.
+The toolkit is free under the MIT license. Try the offline sample without an account, or use the [Website Redesign Lead Scorer on Apify Store](https://apify.com/wandersport/website-redesign-lead-scorer) for current data. Live pricing is $0.005 per audited website plus the platform start event ($0.00005 per unit).
 
 ## Try the offline sample
 
