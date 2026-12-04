@@ -1,0 +1,153 @@
+{
+  "name": "Website redesign audit — permissioned CSV",
+  "nodes": [
+    {
+      "name": "Manual Trigger",
+      "id": "c55719f0-1b47-4457-8ff5-33bc6aa67394",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste permissioned CSV",
+      "id": "d4e40685-0304-4779-8f34-54ff544d3fcd",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c7d3419-0190-4948-8cfc-c89ea6597cf2",
+              "name": "csv",
+              "type": "string",
+              "value": "url\n"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Validate URLs",
+      "id": "b2a50419-4307-4f68-be27-c683cf2d2495",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function parseCsv(source) {\n  source = source.replace(/^\\uFEFF/, '');\n  if (source.length > 100_000) throw Error('CSV exceeds the 100,000 character limit.');\n  const rows = [];\n  let row = [], field = '', state = 'plain';\n  function endField() {\n    row.push(field);\n    field = '';\n    state = 'plain';\n  }\n  function endRow() {\n    endField();\n    if (row.some(cell => cell.trim())) rows.push(row);\n    row = [];\n  }\n  for (let i = 0; i < source.length; i++) {\n    const c = source[i];\n    if (state === 'quoted') {\n      if (c !== '\"') field += c;\n      else if (source[i + 1] === '\"') { field += '\"'; i++; }\n      else state = 'closed';\n    } else if (c === ',') endField();\n    else if (c === '\\r' || c === '\\n') {\n      if (c === '\\r' && source[i + 1] === '\\n') i++;\n      endRow();\n    } else if (c === '\"' && !field && state === 'plain') state = 'quoted';\n    else if (c === '\"' || state === 'closed') throw Error('Malformed CSV quoting.');\n    else field += c;\n  }\n  if (state === 'quoted') throw Error('Unclosed CSV quote.');\n  endRow();\n  return rows;\n}\n\n// Restrict audits to named business websites. No IP literals or local hostnames.\nfunction businessUrl(value, fixture = false) {\n  if (typeof value !== 'string') throw Error('Expected a URL.');\n  const raw = value.trim();\n  if (!/^https?:\\/\\//i.test(raw) || /[\\s\\\\\\x00-\\x1f\\x7f]/.test(raw) ||\n      raw.slice(raw.indexOf('//') + 2).split(/[/?#]/)[0].includes('@')) throw Error('Invalid public HTTP(S) URL.');\n  const parts = /^(https?):\\/\\/([a-z0-9.-]+)(?::([0-9]+))?(\\/[^?#]*)?(\\?[^#]*)?(?:#.*)?$/i.exec(raw);\n  if (!parts) throw Error('Expected HTTP(S) and a DNS hostname.');\n  const [, scheme, hostname, port, path = '/', query = ''] = parts;\n  const host = hostname.toLowerCase().replace(/\\.$/, '');\n  const labels = host.split('.');\n  const special = /(^|\\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|test|invalid|onion|alt|arpa|example|example\\.(com|net|org))$/;\n  if ((port && (+port < 1 || +port > 65535)) || labels.length < 2 || host.length > 253 ||\n      !labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) ||\n      !/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels.at(-1)) ||\n      (special.test(host) && !(fixture && host.endsWith('.example')))) {\n    throw Error('Expected a public website hostname without credentials.');\n  }\n  const protocol = scheme.toLowerCase();\n  const defaultPort = protocol === 'https' ? 443 : 80;\n  const suffix = port && +port !== defaultPort ? ':' + Number(port) : '';\n  return protocol + '://' + host + suffix + path + query;\n}\n\nfunction prepare(source, fixture = false) {\n  const [header, ...records] = parseCsv(source);\n  const columns = header?.map(cell => cell.trim().toLowerCase()) ?? [];\n  if (columns.filter(c => c === 'url').length !== 1) throw Error('CSV needs exactly one url column.');\n  const urls = new Set();\n  for (const [i, record] of records.entries()) {\n    if (record.length !== columns.length) throw Error('Wrong field count in record ' + (i + 2) + '.');\n    try { urls.add(businessUrl(record[columns.indexOf('url')], fixture)); }\n    catch (err) { throw Error('CSV record ' + (i + 2) + ': ' + err.message); }\n    if (urls.size > 10) throw Error('Maximum 10 unique URLs per run.');\n  }\n  if (!urls.size) throw Error('CSV contains no URLs.');\n  return { urls: [...urls], maxConcurrency: 2, timeoutSecs: 15, checkDns: false, minScoreFilter: 0 };\n}\n\nreturn [{ json: prepare($input.first().json.csv) }];"
+      }
+    },
+    {
+      "name": "Run website audit",
+      "id": "8f2041b9-fdb7-40f4-8364-e0792625992c",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/wandersport~website-redesign-lead-scorer/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 300000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Download sheet and report",
+      "id": "d6e6408f-f2b0-4918-988e-bfb62b0fcd03",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function businessUrl(value, fixture = false) {\n  if (typeof value !== 'string') throw Error('Expected a URL.');\n  const raw = value.trim();\n  if (!/^https?:\\/\\//i.test(raw) || /[\\s\\\\\\x00-\\x1f\\x7f]/.test(raw) ||\n      raw.slice(raw.indexOf('//') + 2).split(/[/?#]/)[0].includes('@')) throw Error('Invalid public HTTP(S) URL.');\n  const parts = /^(https?):\\/\\/([a-z0-9.-]+)(?::([0-9]+))?(\\/[^?#]*)?(\\?[^#]*)?(?:#.*)?$/i.exec(raw);\n  if (!parts) throw Error('Expected HTTP(S) and a DNS hostname.');\n  const [, scheme, hostname, port, path = '/', query = ''] = parts;\n  const host = hostname.toLowerCase().replace(/\\.$/, '');\n  const labels = host.split('.');\n  const special = /(^|\\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|test|invalid|onion|alt|arpa|example|example\\.(com|net|org))$/;\n  if ((port && (+port < 1 || +port > 65535)) || labels.length < 2 || host.length > 253 ||\n      !labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) ||\n      !/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels.at(-1)) ||\n      (special.test(host) && !(fixture && host.endsWith('.example')))) {\n    throw Error('Expected a public website hostname without credentials.');\n  }\n  const protocol = scheme.toLowerCase();\n  const defaultPort = protocol === 'https' ? 443 : 80;\n  const suffix = port && +port !== defaultPort ? ':' + Number(port) : '';\n  return protocol + '://' + host + suffix + path + query;\n}\n\nfunction sheetCell(value) {\n  let s = String(value ?? '');\n  if (/^(?:[\\s\\uFEFF]*[=+@\\-＝＋＠－]|[\\t\\r\\n])/.test(s)) s = \"'\" + s;\n  return '\"' + s.replaceAll('\"', '\"\"') + '\"';\n}\n\nfunction escapeHtml(value) {\n  return String(value ?? '').replace(/[&<>\"']/g, c =>\n    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c]);\n}\n\nfunction publicText(value) {\n  if (typeof value !== 'string') return '';\n  return value.replace(/[\\w.+%-]+@[\\w.-]+\\.[a-z]{2,}/gi, '[email removed]')\n    .replace(/(?:\\+?\\d[ ().-]*){8,}\\d/g, '[number removed]');\n}\n\nfunction render(urls, items, fixture = false) {\n  if (!Array.isArray(items)) throw Error('Actor response must be a JSON array.');\n  const matched = new Map();\n  for (const item of items) {\n    let key;\n    try { key = businessUrl(item?.requestedUrl, fixture); } catch { continue; }\n    if (urls.includes(key)) matched.set(key, matched.has(key) ? null : item);\n  }\n  const headings = ['Requested URL', 'Final URL', 'Domain', 'Audit status', 'Score', 'Tier', 'Top issues', 'Pitch angle'];\n  function displayUrl(url) {\n    return publicText(url.split('?')[0]);\n  }\n  const rows = urls.map(url => {\n    const item = matched.get(url);\n    const score = item?.redesignOpportunityScore;\n    const valid = Number.isFinite(score) && score >= 0 && score <= 100;\n    const status = valid ? 'Scored' : item ? 'Missing or invalid score' :\n      matched.has(url) ? 'Ambiguous results' : 'Missing result';\n    let finalUrl = '';\n    if (item?.finalUrl) {\n      try { finalUrl = displayUrl(businessUrl(item.finalUrl, fixture)); } catch {}\n    }\n    const tier = valid ? (score >= 70 ? 'HOT' : score >= 40 ? 'WARM' : 'LOW') : '';\n    return [displayUrl(url), finalUrl, publicText(item?.domain) || url.split('/')[2].split(':')[0], status,\n      valid ? score : '', tier, Array.isArray(item?.topIssues) ? item.topIssues.map(publicText).filter(Boolean).join(' | ') : '',\n      publicText(item?.outreachAngle)];\n  });\n  const csv = [headings, ...rows].map(row => row.map(sheetCell).join(',')).join('\\r\\n') + '\\r\\n';\n  const headers = headings.map(h => '<th scope=\"col\">' + h + '</th>').join('');\n  const body = rows.map(row => '<tr>' + row.map((v, i) => i === 0 ?\n    '<th scope=\"row\">' + escapeHtml(v) + '</th>' : '<td>' + escapeHtml(v) + '</td>').join('') + '</tr>').join('\\n');\n  const html = `<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">\n<title>Website redesign audit report</title>\n<style>body{font:1rem/1.5 system-ui;color:#172a38;margin:2rem}section{overflow:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87969e;padding:.6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}thead{background:#e8f1f5}caption{text-align:left;font-weight:bold;padding:.5rem 0}</style></head>\n<body><main><h1>Website redesign audit report</h1><p>${rows.filter(r => r[3] === 'Scored').length} of ${rows.length} websites scored. HOT ≥70, WARM ≥40 and below 70, LOW below 40. An unavailable score is blank.</p>\n<section tabindex=\"0\" aria-label=\"Scrollable audit results\"><table><caption>Issues and suggested pitch angles by website</caption><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table></section></main></body></html>\\n`;\n  return { csv, html };\n}\n\nconst response = $input.first().json;\nconst urls = $('Validate URLs').first().json.urls;\nconst { csv, html } = render(urls, response.body);\nfunction file(content, fileName, mimeType) {\n  return { data: Buffer.from(content, 'utf8').toString('base64'), fileName, mimeType };\n}\nreturn [{ json: { requested: urls.length }, binary: {\n  sheet: file(csv, 'issue-and-pitch.csv', 'text/csv'),\n  report: file(html, 'report.html', 'text/html')\n} }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Paste permissioned CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste permissioned CSV": {
+      "main": [
+        [
+          {
+            "node": "Validate URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate URLs": {
+      "main": [
+        [
+          {
+            "node": "Run website audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run website audit": {
+      "main": [
+        [
+          {
+            "node": "Download sheet and report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "pinData": {}
+}

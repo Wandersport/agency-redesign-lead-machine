@@ -1,0 +1,13 @@
+*
+!.gitignore
+!README.md
+!LICENSE
+!scan-leads.mjs
+!n8n-workflow.json
+!samples/
+!samples/businesses.csv
+!samples/actor-items.json
+!samples/issue-and-pitch.csv
+!samples/report.html
+!test/
+!test/scan-leads.test.mjs

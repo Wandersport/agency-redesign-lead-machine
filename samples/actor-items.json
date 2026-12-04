@@ -1,0 +1,29 @@
+[
+  {
+    "requestedUrl": "https://fable-bindery.example/",
+    "finalUrl": "https://fable-bindery.example/",
+    "domain": "fable-bindery.example",
+    "redesignOpportunityScore": 40,
+    "priorityTier": "WARM",
+    "topIssues": ["Small navigation targets"],
+    "outreachAngle": "Explore larger navigation targets for mobile visitors."
+  },
+  {
+    "requestedUrl": "https://juniper-ceramics.example/",
+    "finalUrl": "https://juniper-ceramics.example/",
+    "domain": "juniper-ceramics.example",
+    "redesignOpportunityScore": 78,
+    "priorityTier": "HOT",
+    "topIssues": ["Oversized gallery images", "Unclear page headings"],
+    "outreachAngle": "Propose a lighter gallery with clearer collection headings."
+  },
+  {
+    "requestedUrl": "https://north-loom.example/",
+    "finalUrl": "https://north-loom.example/",
+    "domain": "north-loom.example",
+    "redesignOpportunityScore": 0,
+    "priorityTier": "LOW",
+    "topIssues": [],
+    "outreachAngle": ""
+  }
+]
