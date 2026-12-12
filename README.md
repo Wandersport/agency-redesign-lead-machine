@@ -2,7 +2,9 @@
 
 Turn a small CSV of permissioned business websites into a downloadable **website redesign issue and pitch sheet** and a standalone **HTML audit report**. The Node.js 20+ CLI and manual n8n workflow send one batch of up to 10 unique URLs to the Apify Website Redesign Lead Scorer. A suggested pitch is text for internal review. Neither tool discovers prospects, collects contact lists, or sends messages.
 
-The toolkit is free under the MIT license. Try the offline sample without an account, or use the [Website Redesign Lead Scorer on Apify Store](https://apify.com/wandersport/website-redesign-lead-scorer) for current data. Live pricing is $0.005 per audited website plus the platform start event ($0.00005 per unit).
+The toolkit is free under the MIT license. Try the offline sample without an account, or use the [Website Redesign Lead Scorer on Apify Store](https://apify.com/wandersport/website-redesign-lead-scorer) for current data. The 30-day launch rate is $1 / 1,000 successful audits ($0.001 each) plus Actor Start ($0.00005 per unit). Leave room for startup in your cap.
+
+For a shorter route, import [the native n8n ad-tag triage workflow](workflow-1-agency-redesign-ad-waste.json). Create an HTTP Header Auth credential named Authorization with value `Bearer YOUR_APIFY_TOKEN`, select it in HTTP Request and replace the example URLs in the JSON body. Run manually and download the CSV from the last node. The $0.25 cap is per run, not a flat fee. A site with an ad tag or a score of at least 60 passes the filter; no matches means no file. Verify findings before pitching.
 
 ## Reading v1.1 signals
 
