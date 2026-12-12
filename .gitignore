@@ -4,6 +4,7 @@
 !LICENSE
 !scan-leads.mjs
 !n8n-workflow.json
+!workflow-1-agency-redesign-ad-waste.json
 !samples/
 !samples/businesses.csv
 !samples/actor-items.json
@@ -11,3 +12,4 @@
 !samples/report.html
 !test/
 !test/scan-leads.test.mjs
+!test/triage.test.mjs

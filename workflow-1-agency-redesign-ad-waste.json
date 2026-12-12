@@ -1,0 +1,160 @@
+{
+  "name": "Which landing pages deserve a second look?",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "4a2364f6-4ec7-4d60-b495-5a172e9c4b02",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Run website-redesign-lead-scorer",
+      "id": "e2c0b139-2e81-407e-87f5-9b19307bdbb6",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/wandersport~website-redesign-lead-scorer/run-sync-get-dataset-items?maxTotalChargeUsd=0.25",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\n    \"https://example.com\",\n    \"https://iana.org\"\n  ]\n}",
+        "options": {
+          "timeout": 300000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Ad tag or score 60+",
+      "id": "155cf14d-7ec7-4bc4-bf41-b60df25d3fc3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d5c80328-e250-45ba-a1d6-830be9d9881d",
+              "leftValue": "={{ $json.isRunningPaidAds === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4a591681-cdbb-40ae-923d-a426f8c84f6f",
+              "leftValue": "={{ $json.redesignOpportunityScore ?? -1 }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Download agency-pitches",
+      "id": "7ee2c194-3342-4ae4-afc9-fec2e3685aba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst columns = [\"domain\",\"finalUrl\",\"redesignOpportunityScore\",\"priorityTier\",\"adPlatforms\",\"hasBrokenFormAction\",\"hasBrokenMailto\",\"topIssues\",\"outreachAngle\"];\nrows.sort((a,b) => b.redesignOpportunityScore - a.redesignOpportunityScore);\nfunction quote(value) {\n  const text = Array.isArray(value) ? value.join(' | ') : String(value ?? '');\n  const safe = /^\\s*[=+@-]/.test(text) ? \"'\" + text : text;\n  return '\"' + safe.replace(/\"/g, '\"\"') + '\"';\n}\nconst csv = [columns.join(','), ...rows.map(row => columns.map(key => quote(row[key])).join(','))].join('\\r\\n');\nreturn [{json:{count:rows.length},binary:{data:{fileName:'agency-pitches.csv',mimeType:'text/csv',data:Buffer.from(csv,'utf8').toString('base64')}}}];"
+      }
+    },
+    {
+      "name": "Setup",
+      "id": "1410fb1f-fdf1-4eb4-aea1-82d3772495c7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -310
+      ],
+      "parameters": {
+        "content": "## Start here\n1. In HTTP Request choose Header Auth. Set Name to Authorization and Value to Bearer followed by a space and your Apify token. Never paste secrets into the workflow.\n2. Replace the sample URLs with sites you have permission to review. $1 / 1,000 successful rows plus startup; $0.25 cap per run.\n3. Execute manually and download the binary CSV from the last node. The two sample sites can both fail the filter. No matches means no file. Tags are not proof of spend.",
+        "width": 700,
+        "height": 240
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Run website-redesign-lead-scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run website-redesign-lead-scorer": {
+      "main": [
+        [
+          {
+            "node": "Ad tag or score 60+",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ad tag or score 60+": {
+      "main": [
+        [
+          {
+            "node": "Download agency-pitches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
