@@ -4,6 +4,12 @@ Turn a small CSV of permissioned business websites into a downloadable **website
 
 The toolkit is free under the MIT license. Try the offline sample without an account, or use the [Website Redesign Lead Scorer on Apify Store](https://apify.com/wandersport/website-redesign-lead-scorer) for current data. Live pricing is $0.005 per audited website plus the platform start event ($0.00005 per unit).
 
+## Reading v1.1 signals
+
+The CLI and n8n reports show `BURNING_AD_SPEND` in the top issues when it ranks in the top three. This adds 15 points once (100 maximum) for a Google Ads, Meta, LinkedIn or TikTok tag alongside HTTP, a missing mobile viewport, a visible error, placeholder copy or suspect lead capture. Neither a pixel nor an empty form action proves lost spend. Check the actual landing page and test the form with permission before pitching.
+
+For the full evidence inspect `adPlatforms`, `urgencyFlags`, `hasBrokenMailto`, `hasBrokenFormAction`, `redirectCount` and `slowTtfb` on the Actor row. The speed flag uses total response time over 2.5 seconds. The workflow passes the Actor score and top issues through without rescoring.
+
 ## Try the offline sample
 
 From the repository root, run these commands with Node.js 20 or later. No package installation, token, or network access is needed.
@@ -17,7 +23,7 @@ Open `private-output/report.html` in a browser or import `private-output/issue-a
 
 | Fictitious website | Score | Tier | Audit status |
 | --- | ---: | --- | --- |
-| juniper-ceramics.example | 78 | HOT | Scored |
+| juniper-ceramics.example | 70 | HOT | Scored |
 | fable-bindery.example | 40 | WARM | Scored |
 | north-loom.example | 0 | LOW | Scored |
 | morrow-frames.example | | | Missing result |

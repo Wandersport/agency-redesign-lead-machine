@@ -12,10 +12,15 @@
     "requestedUrl": "https://juniper-ceramics.example/",
     "finalUrl": "https://juniper-ceramics.example/",
     "domain": "juniper-ceramics.example",
-    "redesignOpportunityScore": 78,
+    "redesignOpportunityScore": 70,
     "priorityTier": "HOT",
-    "topIssues": ["Oversized gallery images", "Unclear page headings"],
-    "outreachAngle": "Propose a lighter gallery with clearer collection headings."
+    "adPlatforms": ["Meta Pixel"],
+    "isRunningPaidAds": true,
+    "hasBrokenFormAction": true,
+    "hasBrokenMailto": false,
+    "urgencyFlags": ["BURNING_AD_SPEND"],
+    "topIssues": ["Placeholder copy", "Missing mobile viewport", "BURNING_AD_SPEND"],
+    "outreachAngle": "Check the contact form destination on mobile before sending paid traffic to this page."
   },
   {
     "requestedUrl": "https://north-loom.example/",
