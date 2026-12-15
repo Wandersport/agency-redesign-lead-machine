@@ -6,11 +6,21 @@ The toolkit is free under the MIT license. Try the offline sample without an acc
 
 For a shorter route, import [the native n8n ad-tag triage workflow](workflow-1-agency-redesign-ad-waste.json). Create an HTTP Header Auth credential named Authorization with value `Bearer YOUR_APIFY_TOKEN`, select it in HTTP Request and replace the example URLs in the JSON body. Run manually and download the CSV from the last node. The $0.25 cap is per run, not a flat fee. A site with an ad tag or a score of at least 60 passes the filter; no matches means no file. Verify findings before pitching.
 
-## Reading v1.1 signals
+## Reading v1.2 signals
 
-The CLI and n8n reports show `BURNING_AD_SPEND` in the top issues when it ranks in the top three. This adds 15 points once (100 maximum) for a Google Ads, Meta, LinkedIn or TikTok tag alongside HTTP, a missing mobile viewport, a visible error, placeholder copy or suspect lead capture. Neither a pixel nor an empty form action proves lost spend. Check the actual landing page and test the form with permission before pitching.
+The Actor classifies forms from static page evidence. Read `formStatus` on the Actor row.
 
-For the full evidence inspect `adPlatforms`, `urgencyFlags`, `hasBrokenMailto`, `hasBrokenFormAction`, `redirectCount` and `slowTtfb` on the Actor row. The speed flag uses total response time over 2.5 seconds. The workflow passes the Actor score and top issues through without rescoring.
+| `formStatus` | What the Actor found | Form penalty |
+| --- | --- | --- |
+| `WORKING_HANDLER` | Static evidence of a submission handler. Actual delivery remains unverified. | None |
+| `BROKEN` | An explicit dead form target in the markup. | Applied |
+| `UNKNOWN_JS` | Inconclusive evidence, such as a JavaScript-managed form with an empty action or a page with no form. | None. Keep this status neutral in reports and pitches. |
+
+`hasBrokenFormAction` remains a boolean for backward compatibility. In v1.2 it is `true` for `BROKEN` and `false` for the other two statuses. Older Actor rows can omit `formStatus`.
+
+The CLI and n8n reports show `BURNING_AD_SPEND` when the Actor ranks it in the top three issues. The Actor adds 15 points once (100 maximum) for a Google Ads, Meta, LinkedIn or TikTok tag alongside signals such as HTTP, a missing mobile viewport, a visible error, placeholder copy or an explicit dead form target. `UNKNOWN_JS` is neutral even when an ad tag is present. Verify the landing page and test the form with permission before making claims about submissions or ad spend.
+
+For the full evidence inspect `adPlatforms`, `urgencyFlags`, `hasBrokenMailto`, `hasBrokenFormAction`, `formStatus`, `redirectCount` and `slowTtfb` on the Actor row. The speed flag uses total response time over 2.5 seconds. The CLI and workflows use the Actor's score and top issues directly. The ad-tag triage CSV also includes the legacy `hasBrokenFormAction` flag.
 
 ## Try the offline sample
 
@@ -18,7 +28,7 @@ From the repository root, run these commands with Node.js 20 or later. No packag
 
 ```sh
 node scan-leads.mjs samples/businesses.csv --fixture samples/actor-items.json --out private-output
-node --test
+node --test test/*.mjs
 ```
 
 Open `private-output/report.html` in a browser or import `private-output/issue-and-pitch.csv` into a spreadsheet. Each run replaces those two filenames in its selected output directory.

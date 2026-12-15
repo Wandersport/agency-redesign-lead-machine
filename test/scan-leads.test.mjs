@@ -136,6 +136,46 @@ test('n8n binaries match CLI byte for byte for full, empty and partial Actor res
   assert.throws(() => execute(download, { body: {} }, prepared), /JSON array/);
 });
 
+test('CLI and n8n reports use v1.2 form findings and scores as supplied by the Actor', () => {
+  const body = [
+    { formStatus: 'WORKING_HANDLER', hasBrokenFormAction: false, redesignOpportunityScore: 0 },
+    { formStatus: 'UNKNOWN_JS', hasBrokenFormAction: false, redesignOpportunityScore: 0 },
+    { formStatus: 'UNKNOWN_JS', hasBrokenFormAction: false, redesignOpportunityScore: 0 },
+    {
+      formStatus: 'BROKEN', hasBrokenFormAction: true, redesignOpportunityScore: 45,
+      topIssues: ['Broken form action', 'BURNING_AD_SPEND'],
+      outreachAngle: 'Review the explicitly dead form target.'
+    },
+    { hasBrokenFormAction: false, redesignOpportunityScore: 0 }
+  ].map((evidence, index) => {
+    const path = ['static-handler', 'js-form', 'no-form', 'dead-target', 'legacy'][index];
+    const requestedUrl = url + path;
+    return {
+      ...item, requestedUrl, finalUrl: requestedUrl, isRunningPaidAds: true,
+      topIssues: [], outreachAngle: '', ...evidence
+    };
+  });
+  const urls = body.map(row => row.requestedUrl);
+  const result = execute(download, { body }, { urls })[0].binary;
+  const cli = render(urls, body);
+  const n8n = {
+    csv: Buffer.from(result.sheet.data, 'base64').toString('utf8'),
+    html: Buffer.from(result.report.data, 'base64').toString('utf8')
+  };
+  for (const { csv, html } of [cli, n8n]) {
+    assert.deepEqual(parseCsv(csv).slice(1).map(row => row.slice(4)), [
+      ['0', 'LOW', '', ''],
+      ['0', 'LOW', '', ''],
+      ['0', 'LOW', '', ''],
+      ['45', 'WARM', 'Broken form action | BURNING_AD_SPEND', 'Review the explicitly dead form target.'],
+      ['0', 'LOW', '', '']
+    ]);
+    assert.equal([...html.matchAll(/Broken form action/g)].length, 1);
+    assert.equal([...html.matchAll(/BURNING_AD_SPEND/g)].length, 1);
+    assert.doesNotMatch(html, /WORKING_HANDLER|UNKNOWN_JS|hasBrokenFormAction/);
+  }
+});
+
 test('shipped samples reproduce exactly without credentials or network', async () => {
   const input = prepare(await read('samples/businesses.csv'), true);
   const items = JSON.parse(await read('samples/actor-items.json'));
