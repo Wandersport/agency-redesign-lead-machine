@@ -86,6 +86,5 @@ The sheet quotes CSV fields and neutralizes spreadsheet formula prefixes. The HT
 
 Apify receives the submitted URLs during live runs. In n8n, pasted CSV is part of the workflow configuration, so clear the field before sharing an export. Limit access to workflow data, credentials, Actor datasets, and downloaded files. The repository ignore list admits the named source, test, and sample files only.
 
-## Custom agency automation
-
-Want a custom 48-hour automated lead-scoring & outreach pipeline built for your agency ($350 flat, zero-risk pay only after live demo)? Book via Contra: https://contra.com/daniel_vazquez_oqpny466/about
+## Need a custom integration or web app?
+Explore [n8n lead automation ($350)](https://contra.com/s/LOP6NBr2-custom-n8n-ai-lead-qualification-and-follow-up-automation) or a [custom web app ($490)](https://contra.com/s/667AEWs6-replace-fragile-spreadsheets-and-manual-ops-with-one-coded-web-app).
