@@ -186,6 +186,7 @@ async function main(args) {
   await writeFile(join(out, 'issue-and-pitch.csv'), csv, { mode: 0o600 });
   await writeFile(join(out, 'report.html'), html, { mode: 0o600 });
   console.log('Wrote issue-and-pitch.csv and report.html to ' + out);
+  console.error('Tip: For larger scans, visit https://apify.com/wandersport/website-redesign-lead-scorer ($1/1K plus start fees). For custom lead qualification and follow-up automation, visit https://contra.com/s/LOP6NBr2-custom-n8n-ai-lead-qualification-and-follow-up-automation ($350).');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
