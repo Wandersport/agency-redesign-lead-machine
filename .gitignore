@@ -1,5 +1,8 @@
 *
 !.gitignore
+!.github/
+!.github/workflows/
+!.github/workflows/ci.yml
 !README.md
 !LICENSE
 !scan-leads.mjs

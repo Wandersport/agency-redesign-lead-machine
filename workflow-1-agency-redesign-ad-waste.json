@@ -43,7 +43,16 @@
             }
           }
         }
-      }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "REPLACE_WITH_APIFY_HEADER_AUTH"
+        }
+      },
+      "retryOnFail": false,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
     },
     {
       "name": "Ad tag or score 60+",
@@ -99,8 +108,9 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const rows = $input.all().map(item => item.json);\nconst columns = [\"domain\",\"finalUrl\",\"redesignOpportunityScore\",\"priorityTier\",\"adPlatforms\",\"hasBrokenFormAction\",\"hasBrokenMailto\",\"topIssues\",\"outreachAngle\"];\nrows.sort((a,b) => b.redesignOpportunityScore - a.redesignOpportunityScore);\nfunction quote(value) {\n  const text = Array.isArray(value) ? value.join(' | ') : String(value ?? '');\n  const safe = /^\\s*[=+@-]/.test(text) ? \"'\" + text : text;\n  return '\"' + safe.replace(/\"/g, '\"\"') + '\"';\n}\nconst csv = [columns.join(','), ...rows.map(row => columns.map(key => quote(row[key])).join(','))].join('\\r\\n');\nreturn [{json:{count:rows.length},binary:{data:{fileName:'agency-pitches.csv',mimeType:'text/csv',data:Buffer.from(csv,'utf8').toString('base64')}}}];"
-      }
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst columns = [\"domain\",\"finalUrl\",\"redesignOpportunityScore\",\"priorityTier\",\"adPlatforms\",\"hasBrokenFormAction\",\"hasBrokenMailto\",\"topIssues\",\"outreachAngle\"];\nrows.sort((a,b) => b.redesignOpportunityScore - a.redesignOpportunityScore);\nfunction quote(value) {\n  const text = Array.isArray(value) ? value.join(' | ') : String(value ?? '');\n  const safe = /^[\\s\\p{Cc}\\p{Cf}]*[=+@\\-＝＋＠－]|^\\s*[\\p{Cc}\\p{Cf}]/u.test(text) ? \"'\" + text : text;\n  return '\"' + safe.replace(/\"/g, '\"\"') + '\"';\n}\nconst csv = [columns.join(','), ...rows.map(row => columns.map(key => quote(row[key])).join(','))].join('\\r\\n');\nreturn [{json:{count:rows.length},binary:{data:{fileName:'agency-pitches.csv',mimeType:'text/csv',data:Buffer.from(csv,'utf8').toString('base64')}}}];"
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "name": "Setup",
@@ -109,12 +119,41 @@
       "typeVersion": 1,
       "position": [
         0,
-        -310
+        -390
       ],
       "parameters": {
-        "content": "## Start here\n1. In HTTP Request choose Header Auth. Set Name to Authorization and Value to Bearer followed by a space and your Apify token. Never paste secrets into the workflow.\n2. Replace the sample URLs with sites you have permission to review. $1 / 1,000 successful rows plus startup; $0.25 cap per run.\n3. Execute manually and download the binary CSV from the last node. The two sample sites can both fail the filter. No matches means no file. Tags are not proof of spend.",
+        "content": "## Start here\n1. In HTTP Request replace the placeholder with your own Header Auth credential. Set Name to Authorization and Value to Bearer followed by a space and your Apify token. Never paste secrets into the workflow.\n2. Replace the sample URLs with sites you have permission to review. $1 / 1,000 successful rows plus startup; $0.25 cap per run.\n3. Execute manually and download the binary CSV from the last node. The two sample sites can both fail the filter. An empty dataset or no matches produces a status without a file. Tags are not proof of spend.\nKeep execution data and CSVs only as long as needed. Repeated runs can produce duplicate rows and charges. Reconcile before retrying a failed or uncertain run.",
         "width": 700,
-        "height": 240
+        "height": 320
+      }
+    },
+    {
+      "name": "Report empty or excluded results",
+      "id": "d7e0f786-7b97-42e7-84cb-4f27fc869fcd",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst excludedCount = items.filter(item => Object.keys(item.json).length > 0).length;\nconst totalCount = $('Run website-redesign-lead-scorer').all().length;\nconst status = excludedCount === 0 ? 'empty_dataset' : items.length === totalCount ? 'no_matches' : 'rows_excluded';\nreturn [{json: {status, excludedCount}}];"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Stop safely",
+      "id": "a6ed4ad4-a299-4154-a9d1-7ea8e11f30ae",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        440
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "Workflow failed during the Actor request or result processing. Inspect execution details privately. Reconcile Actor run status before retrying."
       }
     }
   ],
@@ -138,6 +177,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Stop safely",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -150,7 +196,37 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Report empty or excluded results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download agency-pitches": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Stop safely",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report empty or excluded results": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Stop safely",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

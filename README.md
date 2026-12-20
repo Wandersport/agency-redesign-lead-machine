@@ -4,7 +4,9 @@ Turn a small CSV of permissioned business websites into a downloadable **website
 
 The toolkit is free under the MIT license. Try the offline sample without an account, or use the [Website Redesign Lead Scorer on Apify Store](https://apify.com/wandersport/website-redesign-lead-scorer) for current data. The 30-day launch rate is $1 / 1,000 successful audits ($0.001 each) plus Actor Start ($0.00005 per unit). Leave room for startup in your cap.
 
-For a shorter route, import [the native n8n ad-tag triage workflow](workflow-1-agency-redesign-ad-waste.json). Create an HTTP Header Auth credential named Authorization with value `Bearer YOUR_APIFY_TOKEN`, select it in HTTP Request and replace the example URLs in the JSON body. Run manually and download the CSV from the last node. The $0.25 cap is per run, not a flat fee. A site with an ad tag or a score of at least 60 passes the filter; no matches means no file. Verify findings before pitching.
+For a shorter route, import [the native n8n ad-tag triage workflow](workflow-1-agency-redesign-ad-waste.json). Replace the placeholder in HTTP Request with your Header Auth credential. Use `Authorization` and `Bearer YOUR_APIFY_TOKEN` in the credential editor, never in the export. Replace the example URLs and run manually. Download the CSV from the agency pitches node. An ad tag or a score of at least 60 qualifies. The other branch reports empty or excluded results without producing a file. Verify findings before pitching.
+
+The $0.25 cap is per run, not a flat fee. Automatic retries are disabled. After a timeout, check Apify for an existing run before starting another.
 
 ## Reading v1.2 signals
 
